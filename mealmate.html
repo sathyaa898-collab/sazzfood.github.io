@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MealMate – Hungry? Let’s make it happy!</title>
+<meta name="claude:search" content="MealMate is a playful food delivery site styled as a 3D food universe. Browse food planets, take a food personality quiz, build your own meal, spin a wheel, vote in food battles, fill a bag, check out and track a scooter. Purple, yellow and coral; mobile-first.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+:root{--p:#7257E8;--s:#FFDA58;--a:#FF8066;--bg:#F8F6FF;--t:#292342;--card:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1733;--t:#f3efff;--card:#2b2450}}
+body{background:var(--bg);color:var(--t);font-family:'Trebuchet MS','Segoe UI',system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3,.fat{font-family:'Arial Rounded MT Bold','Trebuchet MS',system-ui,sans-serif;font-weight:900;letter-spacing:-.02em}
+.card{background:var(--card);border-radius:28px;box-shadow:0 8px 0 rgba(114,87,232,.18)}
+.btn{border-radius:999px;padding:.7rem 1.4rem;font-weight:800;box-shadow:0 5px 0 rgba(0,0,0,.2);transition:.12s;cursor:pointer}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.bp{background:var(--p);color:#fff}.bs{background:var(--s);color:#292342}.ba{background:var(--a);color:#fff}
+.food{filter:drop-shadow(0 14px 6px rgba(41,35,66,.28));display:inline-block}
+@keyframes fl{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-18px) rotate(6deg)}}
+.fl{animation:fl 4s ease-in-out infinite}.fl2{animation-delay:-1.3s}.fl3{animation-delay:-2.6s}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}.pop{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.planet{border-radius:46% 54% 50% 50%/55% 45% 55% 45%;transition:.25s;cursor:pointer}.planet:hover{transform:scale(1.07) rotate(-3deg)}
+.chip{border-radius:999px;padding:.4rem 1rem;font-weight:700;border:2px solid var(--p);cursor:pointer}.chip.on{background:var(--p);color:#fff}
+nav a{cursor:pointer;padding:.45rem .9rem;border-radius:999px;font-weight:800}nav a.on{background:var(--s);color:#292342}
+#wheel{transition:transform 4s cubic-bezier(.1,.7,.1,1)}
+.scoot{transition:left 1.5s ease-in-out}
+input,select{background:var(--bg);border:2px solid var(--p);border-radius:16px;padding:.55rem .8rem;width:100%;color:var(--t)}
+.bar{height:14px;border-radius:99px;background:rgba(114,87,232,.2);overflow:hidden}.bar i{display:block;height:100%;background:var(--a);transition:width .6s}
+</style></head>
+<body>
+<header class="sticky top-0 z-30 backdrop-blur" style="background:color-mix(in srgb,var(--bg) 85%,transparent)">
+<div class="max-w-6xl mx-auto px-3 py-2 flex items-center gap-2 flex-wrap">
+<div class="fat text-2xl cursor-pointer" data-go="home" style="color:var(--p)">🍔 Meal<span style="color:var(--a)">Mate</span></div>
+<nav class="flex gap-1 text-sm overflow-x-auto flex-1 justify-center" id="nav"></nav>
+<button class="btn bs text-sm" data-act="cart">🛍️ Happy Bag <b id="cc">0</b></button>
+</div></header>
+<main id="app" class="max-w-6xl mx-auto px-3 pb-24"></main>
+<div id="drawer" class="fixed inset-0 z-40 hidden" style="background:rgba(41,35,66,.55)"><div id="dr" class="absolute right-0 top-0 bottom-0 w-full max-w-md p-4 overflow-y-auto" style="background:var(--bg)"></div></div>
+<div id="toast" class="fixed left-1/2 bottom-6 z-50 -translate-x-1/2 px-5 py-3 rounded-full fat hidden" style="background:var(--t);color:var(--bg)"></div>
+<script>
+const F=[
+{id:1,n:'Mega Cheese Burger',c:'Burger Planet',e:'🍔',p:249,v:0,sp:1,cr:0,ch:1,h:1},
+{id:2,n:'Crispy Chicken Stack',c:'Burger Planet',e:'🍗',p:229,v:0,sp:1,cr:1,ch:0,h:1},
+{id:3,n:'Paneer Tikka Burger',c:'Burger Planet',e:'🥪',p:199,v:1,sp:1,cr:1,ch:1,h:0},
+{id:4,n:'Margherita Blast',c:'Pizza Galaxy',e:'🍕',p:279,v:1,sp:0,cr:0,ch:1,h:0},
+{id:5,n:'Pepperoni Comet',c:'Pizza Galaxy',e:'🍕',p:339,v:0,sp:1,cr:1,ch:1,h:1},
+{id:6,n:'Farmhouse Orbit',c:'Pizza Galaxy',e:'🫓',p:299,v:1,sp:0,cr:1,ch:1,h:0},
+{id:7,n:'Royal Chicken Biryani',c:'Biryani Kingdom',e:'🍛',p:259,v:0,sp:1,cr:0,ch:0,h:1},
+{id:8,n:'Veg Dum Biryani',c:'Biryani Kingdom',e:'🍚',p:199,v:1,sp:1,cr:0,ch:0,h:0},
+{id:9,n:'Choco Lava Dream',c:'Dessert Land',e:'🍰',p:129,v:1,sp:0,cr:0,ch:0,h:0},
+{id:10,n:'Sprinkle Donut Trio',c:'Dessert Land',e:'🍩',p:149,v:1,sp:0,cr:1,ch:0,h:1},
+{id:11,n:'Berry Ice Cream Tower',c:'Dessert Land',e:'🍨',p:119,v:1,sp:0,cr:0,ch:0,h:0},
+{id:12,n:'Spicy Garlic Noodles',c:'Noodle Street',e:'🍜',p:179,v:1,sp:1,cr:0,ch:0,h:0},
+{id:13,n:'Chicken Hakka Wok',c:'Noodle Street',e:'🍝',p:209,v:0,sp:1,cr:0,ch:0,h:1},
+{id:14,n:'Crispy Spring Rolls',c:'Noodle Street',e:'🥟',p:139,v:1,sp:0,cr:1,ch:0,h:0},
+{id:15,n:'Mango Sunshine',c:'Juice Island',e:'🥭',p:99,v:1,sp:0,cr:0,ch:0,h:1},
+{id:16,n:'Watermelon Splash',c:'Juice Island',e:'🍉',p:89,v:1,sp:0,cr:0,ch:0,h:0},
+{id:17,n:'Golden Fries Tower',c:'Burger Planet',e:'🍟',p:109,v:1,sp:0,cr:1,ch:0,h:0},
+{id:18,n:'Cheesy Loaded Fries',c:'Pizza Galaxy',e:'🍟',p:149,v:1,sp:1,cr:1,ch:1,h:1}];
+const W={'Burger Planet':['#FF8066','🍔'],'Pizza Galaxy':['#7257E8','🍕'],'Biryani Kingdom':['#e7a21b','🍛'],'Dessert Land':['#f48fb1','🍰'],'Noodle Street':['#2bb3a0','🍜'],'Juice Island':['#7cc84a','🥭']};
+const R=[['Burger Barn','🍔 American · Burgers',4.6,'25 min'],['Slice Society','🍕 Italian · Pizza',4.4,'30 min'],['Dum Dum Darbar','🍛 Hyderabadi · Biryani',4.7,'35 min'],['Wok Wonders','🍜 Pan-Asian · Noodles',4.3,'28 min'],['Sugar Rush Lab','🍰 Desserts · Shakes',4.8,'20 min']];
+const S={view:'home',cart:[],pts:120,orders:[],favs:[1,7],coupon:null,cat:null,veg:'all',q:{},stage:0,rest:null,battle:[4,1],votes:[0,0],voted:false,spun:null,rot:0,
+addr:['12 Rainbow Street, Chennai','Hostel Block C, Campus'],cz:{base:'Soft Bun',top:[],sauce:'Mayo',cheese:false,spice:1},cb:[1,17,15],end:Date.now()+2*3600e3+14*60e3};
+const $=s=>document.querySelector(s),go=v=>{S.view=v;S.cat=null;render();scrollTo(0,0)},fmt=n=>'₹'+Math.round(n);
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(toast.i);toast.i=setTimeout(()=>t.classList.add('hidden'),1800)}
+function add(it){const f=S.cart.find(x=>x.k===it.k);f?f.q++:S.cart.push({...it,q:1});upd();toast('Added to Happy Bag '+(it.e||'🛍️'))}
+const dish=id=>F.find(f=>f.id===id),item=f=>({k:'f'+f.id,n:f.n,e:f.e,p:f.p});
+const card=f=>`<div class="card p-4 pop flex flex-col items-center text-center"><div class="food text-6xl fl">${f.e}</div><h3 class="mt-2 text-lg leading-tight">${f.n}</h3><div class="text-xs opacity-70">${f.v?'🟢 Veg':'🔴 Non-veg'} · ${f.sp?'🌶️ Spicy':'🍬 Mild'}</div><div class="fat my-1">${fmt(f.p)}</div><div class="flex gap-2"><button class="btn bp text-sm" data-add="${f.id}">Add +</button><button class="btn bs text-sm" data-fav="${f.id}">${S.favs.includes(f.id)?'❤️':'🤍'}</button></div></div>`;
+function hero(){return`<section class="relative py-10 text-center overflow-hidden"><div class="absolute -z-10 inset-x-0 top-0 h-full opacity-30" style="background:radial-gradient(circle at 20% 30%,var(--s),transparent 40%),radial-gradient(circle at 80% 60%,var(--a),transparent 40%)"></div>
+<div class="fat text-sm tracking-widest" style="color:var(--a)">HUNGRY? LET’S MAKE IT HAPPY!</div>
+<h1 class="text-5xl md:text-7xl mt-2" style="color:var(--p)">YOUR HUNGER,<br>OUR <span style="background:var(--s);color:#292342;padding:0 .3em;border-radius:20px">HAPPINESS!</span></h1>
+<p class="max-w-md mx-auto mt-3 opacity-80">Discover amazing food, explore new tastes and get your favourites delivered.</p>
+<div class="relative h-44 my-4"><span class="food fl absolute text-8xl" style="left:8%;top:10%">🍔</span><span class="food fl fl2 absolute text-7xl" style="left:30%;top:50%">🍕</span><span class="food fl fl3 absolute text-8xl" style="right:30%;top:5%">🍟</span><span class="food fl fl2 absolute text-7xl" style="right:10%;top:45%">🥤</span><span class="food fl absolute text-5xl" style="left:48%;top:35%">🍩</span></div>
+<div class="flex gap-3 justify-center flex-wrap"><button class="btn bp" data-go="world">Explore Food</button><button class="btn ba" data-order>Order Now</button></div>
+<div class="max-w-sm mx-auto mt-5 flex gap-2"><input id="loc" placeholder="📍 Enter Your Delivery Location"><button class="btn bs" data-loc>Go</button></div></section>`}
+function worldGrid(){return`<h2 class="text-3xl text-center mt-6" style="color:var(--p)">ENTER YOUR FOOD WORLD</h2><div class="flex flex-wrap justify-center gap-4 my-6">${Object.entries(W).map(([k,[c,e]],i)=>`<div class="planet text-white p-5 w-40 h-40 md:w-48 md:h-48 flex flex-col items-center justify-center text-center" style="background:radial-gradient(circle at 30% 25%,#fff6 0,${c} 55%);box-shadow:inset -14px -14px 0 #0002,0 10px 0 #0002;margin-top:${i%2*20}px" data-cat="${k}"><span class="food text-6xl fl ${i%3?'fl2':''}">${e}</span><b class="fat">${k}</b></div>`).join('')}</div>`}
+function collection(){const [c]=W[S.cat],l=F.filter(f=>f.c===S.cat&&(S.veg==='all'||(S.veg==='v'?f.v:!f.v)));
+return`<div class="my-4 p-6 rounded-[40px] text-white" style="background:${c}"><button class="btn bs text-sm" data-go="world">← All planets</button><h2 class="text-4xl mt-3">${W[S.cat][1]} ${S.cat}</h2></div><div class="flex gap-2 mb-4">${[['all','All'],['v','Veg'],['n','Non-Veg']].map(([k,t])=>`<span class="chip ${S.veg===k?'on':''}" data-veg="${k}">${t}</span>`).join('')}</div><div class="grid grid-cols-2 md:grid-cols-4 gap-4">${l.map(card).join('')||'<p>No dishes match this filter yet 🍽️</p>'}</div>`}
+function quiz(){const Q=[['sp','Spicy','Sweet'],['cr','Crispy','Cheesy'],['v','Veg','Non-Veg'],['h','Light Meal','Heavy Feast']],a=S.q,done=Object.keys(a).length===4;
+let rec='';if(done){const sc=f=>(a.sp===(f.sp?0:1)?0:0)+((a.sp===0?f.sp:!f.sp)?2:0)+((a.cr===0?f.cr:f.ch)?2:0)+((a.v===0?f.v:!f.v)?3:0)+((a.h===1?f.p<150:f.p>=150)?1:0);rec=[...F].sort((x,y)=>sc(y)-sc(x)).slice(0,3);}
+return`<section class="card p-5 my-6"><h2 class="text-3xl text-center" style="color:var(--p)">WHAT’S YOUR FOOD PERSONALITY?</h2><div class="grid md:grid-cols-2 gap-3 mt-4">${Q.map(([k,x,y])=>`<div class="flex gap-2 items-center justify-center"><span class="chip ${a[k]===0?'on':''}" data-q="${k},0">${x}</span><span class="fat">or</span><span class="chip ${a[k]===1?'on':''}" data-q="${k},1">${y}</span></div>`).join('')}</div>${done?`<h3 class="text-center mt-4 text-xl">You’re a ${a.sp===0?'Fire-Spirit':'Sweet-Soul'} ${a.h?'Feast-Lover':'Light-Bite'}! Try:</h3><div class="grid grid-cols-3 gap-3 mt-3">${rec.map(card).join('')}</div><div class="text-center mt-3"><button class="btn bs" data-qr>Retake</button></div>`:'<p class="text-center mt-3 opacity-70">Answer all four to get your picks ✨</p>'}</section>`}
+const cz=()=>{const c=S.cz,B={'Soft Bun':99,'Thin Crust':149,'Jeera Rice':129,'Noodles':119},T=['Lettuce','Jalapeño','Onion','Corn','Mushroom','Olives'],Sa=['Mayo','Peri-Peri','BBQ','Garlic','Schezwan'];return{B,T,Sa,price:B[c.base]+c.top.length*20+(c.cheese?30:0)+c.spice*5}};
+function customizer(){const c=S.cz,{B,T,Sa,price}=cz();return`<section class="card p-5 my-6"><h2 class="text-3xl text-center" style="color:var(--p)">BUILD YOUR OWN MEAL</h2><div class="grid md:grid-cols-2 gap-5 mt-4"><div><b>1. Base</b><div class="flex flex-wrap gap-2 my-2">${Object.keys(B).map(b=>`<span class="chip ${c.base===b?'on':''}" data-cb="base,${b}">${b}</span>`).join('')}</div><b>2. Toppings (+₹20)</b><div class="flex flex-wrap gap-2 my-2">${T.map(b=>`<span class="chip ${c.top.includes(b)?'on':''}" data-ct="${b}">${b}</span>`).join('')}</div><b>3. Sauce</b><div class="flex flex-wrap gap-2 my-2">${Sa.map(b=>`<span class="chip ${c.sauce===b?'on':''}" data-cb="sauce,${b}">${b}</span>`).join('')}</div><span class="chip ${c.cheese?'on':''}" data-cheese>🧀 Extra cheese +₹30</span><div class="mt-3"><b>Spice: ${['Mild 🙂','Medium 🌶️','Hot 🌶️🌶️','Fire 🔥'][c.spice]}</b><input type="range" min="0" max="3" value="${c.spice}" data-spice style="padding:0"></div></div>
+<div class="text-center"><div class="food text-8xl fl">${c.base==='Thin Crust'?'🍕':c.base==='Noodles'?'🍜':c.base==='Jeera Rice'?'🍛':'🍔'}</div><div class="text-sm opacity-70">${c.base} · ${c.sauce} · ${c.top.join(', ')||'no toppings'}</div><div class="fat text-4xl my-2">${fmt(price)}</div><button class="btn ba" data-addcz>Add to cart</button></div></div></section>`}
+function wheel(){return`<section class="card p-5 my-6 text-center"><h2 class="text-2xl" style="color:var(--p)">🎡 DAILY SURPRISE</h2><div class="relative w-56 h-56 mx-auto my-4"><div style="position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:2rem;z-index:2">🔻</div><div id="wheel" class="w-full h-full rounded-full border-8" style="border-color:var(--t);background:conic-gradient(#7257E8 0 60deg,#FFDA58 60deg 120deg,#FF8066 120deg 180deg,#7257E8 180deg 240deg,#FFDA58 240deg 300deg,#FF8066 300deg 360deg);transform:rotate(${S.rot}deg)"></div></div><button class="btn bp" data-spin>Spin the Food Wheel</button>${S.spun?`<div class="mt-4 pop"><div class="food text-6xl">${S.spun.e}</div><b>${S.spun.n}</b> <span class="fat">${fmt(S.spun.p*.8)}</span><br><button class="btn bs mt-2 text-sm" data-spinadd>Grab at 20% off</button></div>`:''}</section>`}
+function battle(){const [a,b]=S.battle.map(dish),t=S.votes[0]+S.votes[1]||1;return`<section class="card p-5 my-6 text-center"><h2 class="text-2xl" style="color:var(--p)">⚔️ FOOD BATTLE</h2><div class="flex items-center justify-around my-3">${[a,b].map((f,i)=>`<div><div class="food text-7xl fl">${f.e}</div><b>${f.n}</b><br><button class="btn ${i?'ba':'bp'} mt-2 text-sm" data-vote="${i}">Vote</button>${S.voted?`<div class="fat text-2xl">${Math.round(S.votes[i]/t*100)}%</div>`:''}</div>`).join('<span class="fat text-3xl">VS</span>')}</div></section>`}
+function hh(){const d=Math.max(0,S.end-Date.now()),p=n=>String(n).padStart(2,'0');return`<section class="rounded-[36px] p-5 my-6 text-center" style="background:var(--s);color:#292342"><h2 class="text-2xl">⏰ HAPPY HOURS</h2><div class="fat text-5xl my-1" id="cd">${p(d/36e5|0)}:${p(d/6e4%60|0)}:${p(d/1e3%60|0)}</div><p>Flat 25% off on starred dishes!</p><div class="flex gap-3 justify-center flex-wrap mt-3">${F.filter(f=>f.h).slice(0,4).map(f=>`<button class="btn bp text-sm" data-hh="${f.id}">${f.e} ${f.n} <s class="opacity-60">${f.p}</s> ${Math.round(f.p*.75)}</button>`).join('')}</div></section>`}
+function combo(){const o=(g)=>F.filter(g).map(f=>`<option value="${f.id}">${f.e} ${f.n}</option>`).join('');const tot=S.cb.reduce((s,i)=>s+dish(i).p,0)*.9;return`<section class="card p-5 my-6"><h2 class="text-2xl text-center" style="color:var(--p)">🧩 COMBO CREATOR (10% off)</h2><div class="grid md:grid-cols-3 gap-2 my-3">${[0,1,2].map(i=>`<select data-cbx="${i}">${F.map(f=>`<option value="${f.id}" ${S.cb[i]===f.id?'selected':''}>${f.e} ${f.n}</option>`).join('')}</select>`).join('')}</div><div class="text-center"><span class="fat text-2xl">${fmt(tot)}</span> <button class="btn ba ml-2" data-addcombo>Add combo</button></div></section>`}
+function partners(){return`<h2 class="text-3xl text-center mt-8" style="color:var(--p)">MEET OUR FOOD PARTNERS</h2><div class="flex flex-wrap gap-3 justify-center my-4">${R.map((r,i)=>`<div class="card p-4 w-56 cursor-pointer" data-rest="${i}"><div class="fat">${r[0]}</div><div class="text-sm opacity-70">${r[1]}</div><div class="text-sm mt-1">⭐ ${r[2]} · 🛵 ${r[3]}</div></div>`).join('')}</div>${S.rest!=null?`<div class="card p-4 pop"><b>${R[S.rest][0]} menu</b><div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">${F.filter((f,i)=>i%5===S.rest%5||i%5===(S.rest+2)%5).slice(0,4).map(card).join('')}</div></div>`:''}`}
+function orders(){const st=['Order Received','Cooking Started','Packed With Love','On The Way','Delivered'],o=S.orders[0];return`<h2 class="text-3xl text-center mt-6" style="color:var(--p)">YOUR FOOD ADVENTURE IS ON THE WAY!</h2>${o?`<div class="card p-5 my-4"><div class="relative h-28 my-4"><svg viewBox="0 0 400 100" class="absolute inset-0 w-full h-full" preserveAspectRatio="none"><path d="M10 70 C80 10 130 100 200 50 S330 10 390 60" fill="none" stroke="#7257E8" stroke-width="5" stroke-dasharray="4 12" stroke-linecap="round"/></svg><span class="absolute text-3xl" style="left:2%;top:55%">🏪</span><span class="absolute text-3xl" style="right:2%;top:45%">🏠</span><span id="sc" class="scoot absolute text-5xl food" style="left:${S.stage*20}%;top:10%">🛵</span></div><div class="grid grid-cols-5 gap-1 text-center text-xs">${st.map((s,i)=>`<div style="opacity:${i<=S.stage?1:.35}"><div class="text-2xl">${['📩','👨‍🍳','🎁','🛵','🎉'][i]}</div>${s}</div>`).join('')}</div><div class="bar mt-4"><i style="width:${S.stage*25}%"></i></div><p class="text-center mt-2">Order #${o.id} · ${fmt(o.total)}</p></div>`:'<p class="text-center my-6">No active order yet. Go grab something tasty! 🍕</p>'}<h3 class="text-xl mt-4">My Orders</h3>${S.orders.map(o=>`<div class="card p-3 my-2 flex justify-between items-center"><span>#${o.id} · ${o.items.map(i=>i.e).join('')} · ${fmt(o.total)}</span><button class="btn bs text-xs" data-again="${o.id}">Order again</button></div>`).join('')||'<p class="opacity-70">Nothing here yet.</p>'}`}
+function rewards(){const R2=[[100,'🍟 Free fries'],[250,'🥤 Free drink'],[500,'🍰 Free dessert'],[800,'🍕 Free pizza']];return`<h2 class="text-3xl text-center mt-6" style="color:var(--p)">LOYALTY ZONE</h2><div class="card p-5 my-4 text-center"><div class="fat text-6xl">⭐ ${S.pts}</div><p>points · earn 1 point per ₹10</p><div class="bar my-3"><i style="width:${Math.min(100,S.pts/8)}%"></i></div></div><div class="grid md:grid-cols-2 gap-3">${R2.map(([c,n])=>`<div class="card p-4 flex justify-between items-center"><b>${n}</b><button class="btn ${S.pts>=c?'ba':'bs'} text-sm" data-redeem="${c}|${n}">${c} pts</button></div>`).join('')}</div>`}
+function profile(){return`<h2 class="text-3xl text-center mt-6" style="color:var(--p)">HELLO, FOODIE! 👋</h2><div class="grid md:grid-cols-2 gap-4 my-4"><div class="card p-4"><b>My Account</b><p class="text-sm opacity-70">Sathiya · ⭐ ${S.pts} points · ${S.orders.length} orders</p></div><div class="card p-4"><b>Saved Addresses</b>${S.addr.map(a=>`<p class="text-sm">📍 ${a}</p>`).join('')}<div class="flex gap-2 mt-2"><input id="na" placeholder="New address"><button class="btn bs text-sm" data-addr>Save</button></div></div></div><h3 class="text-xl">Favourite Foods</h3><div class="grid grid-cols-2 md:grid-cols-4 gap-4 my-3">${S.favs.map(dish).map(card).join('')||'<p>Tap 🤍 on any dish.</p>'}</div>`}
+function render(){const V=S.view;$('#nav').innerHTML=[['home','Explore'],['world','Food World'],['orders','My Orders'],['rewards','Rewards'],['profile','Profile']].map(([k,t])=>`<a class="${V===k?'on':''}" data-go="${k}">${t}</a>`).join('');
+$('#app').innerHTML=V==='home'?hero()+worldGrid()+quiz()+wheel()+battle()+hh()+partners():V==='world'?(S.cat?collection():worldGrid())+customizer()+combo():V==='orders'?orders():V==='rewards'?rewards():profile();
+$('#cc').textContent=S.cart.reduce((s,i)=>s+i.q,0)}
+function totals(){const sub=S.cart.reduce((s,i)=>s+i.p*i.q,0),d=S.coupon==='HAPPY10'?sub*.1:S.coupon==='MEAL50'&&sub>=200?50:0;return{sub,d,tot:Math.max(0,sub-d)+(sub?30:0)}}
+function upd(){$('#cc').textContent=S.cart.reduce((s,i)=>s+i.q,0);if(!$('#drawer').classList.contains('hidden'))bag()}
+function bag(){const t=totals();$('#dr').innerHTML=`<div class="flex justify-between items-center"><h2 class="text-2xl" style="color:var(--p)">MY HAPPY BAG</h2><button class="btn bs text-sm" data-act="close">✕</button></div>${S.cart.map(i=>`<div class="card p-3 my-3 flex items-center gap-3"><span class="text-4xl">${i.e}</span><div class="flex-1"><b class="text-sm">${i.n}</b><div class="text-xs opacity-70">${fmt(i.p)} each</div></div><button class="chip" data-q2="${i.k},-1">−</button><b>${i.q}</b><button class="chip" data-q2="${i.k},1">+</button><button data-rm="${i.k}">🗑️</button></div>`).join('')||'<p class="my-8 text-center">Your bag is empty 🥺</p>'}<div class="flex gap-2 my-3"><input id="cp" placeholder="Coupon: HAPPY10 / MEAL50"><button class="btn bs text-sm" data-coupon>Apply</button></div><div class="card p-4 text-sm"><div class="flex justify-between"><span>Subtotal</span>${fmt(t.sub)}</div><div class="flex justify-between"><span>Coupon</span>−${fmt(t.d)}</div><div class="flex justify-between"><span>Delivery</span>${t.sub?'₹30':'₹0'}</div><div class="flex justify-between fat text-xl mt-2"><span>Total</span>${fmt(t.tot)}</div></div><button class="btn ba w-full mt-4" data-act="checkout" ${S.cart.length?'':'disabled'}>Checkout →</button>`}
+function checkout(){const t=totals();$('#dr').innerHTML=`<h2 class="text-2xl" style="color:var(--p)">CHECKOUT</h2><div class="space-y-3 mt-3"><input id="cn" placeholder="Your name" value="Sathiya"><input id="cph" placeholder="Phone number"><select id="ca">${S.addr.map(a=>`<option>${a}</option>`).join('')}</select><select id="cpay"><option>UPI</option><option>Card</option><option>Cash on delivery</option></select><div id="pf"><input id="pv" placeholder="UPI ID e.g. name@upi"></div></div><div class="fat text-2xl my-4">Pay ${fmt(t.tot)}</div><button class="btn ba w-full" data-act="place">Place order 🎉</button><button class="btn bs w-full mt-3" data-act="cart">← Back</button>`}
+document.addEventListener('click',e=>{const g=a=>e.target.closest(`[${a}]`),n=(a)=>g(a)?.getAttribute(a);
+if(g('data-go')){$('#drawer').classList.add('hidden');return go(n('data-go'))}
+if(g('data-order')){S.view='world';S.cat='Burger Planet';render();return scrollTo(0,0)}
+if(g('data-cat')){S.view='world';S.cat=n('data-cat');S.veg='all';render();return scrollTo(0,0)}
+if(g('data-veg')){S.veg=n('data-veg');return render()}
+if(g('data-loc')){const v=$('#loc').value.trim();return toast(v?'Delivering to '+v+' 📍':'Type a location first')}
+if(g('data-add')){return add(item(dish(+n('data-add'))))}
+if(g('data-fav')){const i=+n('data-fav');S.favs=S.favs.includes(i)?S.favs.filter(x=>x!==i):[...S.favs,i];return render()}
+if(g('data-q')){const[k,v]=n('data-q').split(',');S.q[k]=+v;return render()}
+if(g('data-qr')){S.q={};return render()}
+if(g('data-cb')){const[k,v]=n('data-cb').split(',');S.cz[k]=v;return render()}
+if(g('data-ct')){const t=n('data-ct'),c=S.cz.top;S.cz.top=c.includes(t)?c.filter(x=>x!==t):[...c,t];return render()}
+if(g('data-cheese')){S.cz.cheese=!S.cz.cheese;return render()}
+if(g('data-addcz')){const c=S.cz;return add({k:'cz'+Date.now(),n:`Custom ${c.base} (${c.sauce}${c.cheese?', cheese':''})`,e:'🧑‍🍳',p:cz().price})}
+if(g('data-spin')){const w=dish(F[Math.random()*F.length|0].id);S.rot+=1440+Math.random()*360|0;$('#wheel').style.transform=`rotate(${S.rot}deg)`;setTimeout(()=>{S.spun=w;render();$('#wheel').style.transition='none';$('#wheel').style.transform=`rotate(${S.rot}deg)`;setTimeout(()=>$('#wheel').style.transition='',50)},4100);return}
+if(g('data-spinadd')){return add({...item(S.spun),k:'sp'+S.spun.id,p:Math.round(S.spun.p*.8)})}
+if(g('data-vote')){const i=+n('data-vote');S.votes=[S.votes[0]+(i?0:1)+(i?0:0)+(!i&&!S.voted?5:0),S.votes[1]+(i?1:0)+(i&&!S.voted?7:0)];S.voted=true;toast('Vote counted! 🗳️');return render()}
+if(g('data-hh')){const f=dish(+n('data-hh'));return add({...item(f),k:'hh'+f.id,p:Math.round(f.p*.75)})}
+if(g('data-addcombo')){const t=S.cb.reduce((s,i)=>s+dish(i).p,0)*.9;return add({k:'cb'+Date.now(),n:'Combo: '+S.cb.map(i=>dish(i).n.split(' ')[0]).join(' + '),e:'🧩',p:Math.round(t)})}
+if(g('data-rest')){const i=+n('data-rest');S.rest=S.rest===i?null:i;return render()}
+if(g('data-again')){const o=S.orders.find(x=>x.id==n('data-again'));o.items.forEach(i=>add({...i,q:undefined}));return $('#drawer').classList.remove('hidden'),bag()}
+if(g('data-redeem')){const[c,nm]=n('data-redeem').split('|');if(S.pts<c)return toast('Need '+(c-S.pts)+' more points');S.pts-=c;add({k:'rw'+Date.now(),n:nm.slice(3),e:nm.slice(0,2),p:0});return render()}
+if(g('data-addr')){const v=$('#na').value.trim();if(v){S.addr.push(v);render()}return}
+if(g('data-q2')){const[k,d]=n('data-q2').split(','),i=S.cart.find(x=>x.k===k);i.q+=+d;if(i.q<1)S.cart=S.cart.filter(x=>x!==i);return upd()}
+if(g('data-rm')){S.cart=S.cart.filter(x=>x.k!==n('data-rm'));return upd()}
+if(g('data-coupon')){const c=$('#cp').value.trim().toUpperCase();if(c==='HAPPY10'||(c==='MEAL50'&&totals().sub>=200)){S.coupon=c;toast('Coupon applied 🎟️')}else toast('Invalid coupon (MEAL50 needs ₹200+)');return bag()}
+const a=n('data-act');if(!a)return;
+if(a==='cart'){$('#drawer').classList.remove('hidden');bag()}
+if(a==='close')$('#drawer').classList.add('hidden');
+if(a==='checkout')checkout();
+if(a==='place'){if(!$('#cn').value.trim()||!$('#cph').value.trim())return toast('Please add name and phone');const t=totals();const o={id:1000+S.orders.length+1,items:S.cart.map(i=>({k:i.k,n:i.n,e:i.e,p:i.p})),total:t.tot};S.orders.unshift(o);S.pts+=Math.floor(t.tot/10);S.cart=[];S.coupon=null;S.stage=0;
+$('#dr').innerHTML=`<div class="text-center mt-16 pop"><div class="text-8xl food">🎉</div><h2 class="text-3xl my-2" style="color:var(--p)">Order confirmed!</h2><p>#${o.id} · ${fmt(o.total)} · +${Math.floor(o.total/10)} points</p><button class="btn ba mt-5" data-go="orders">Track my food 🛵</button></div>`;upd()}});
+document.addEventListener('change',e=>{if(e.target.dataset.spice!==undefined){S.cz.spice=+e.target.value;render()}
+if(e.target.dataset.cbx!==undefined){S.cb[+e.target.dataset.cbx]=+e.target.value;render()}
+if(e.target.id==='cpay'){$('#pf').innerHTML=e.target.value==='UPI'?'<input id="pv" placeholder="UPI ID e.g. name@upi">':e.target.value==='Card'?'<input id="pv" placeholder="Card number"><input class="mt-2" placeholder="MM/YY  CVV">':'<p class="text-sm">Pay cash to the rider 💵</p>'}});
+setInterval(()=>{const c=$('#cd');if(c){const d=Math.max(0,S.end-Date.now()),p=n=>String(n).padStart(2,'0');c.textContent=`${p(d/36e5|0)}:${p(d/6e4%60|0)}:${p(d/1e3%60|0)}`}},1000);
+setInterval(()=>{if(S.orders.length&&S.stage<4){S.stage++;if(S.view==='orders')render();if(S.stage===4)toast('Delivered! Enjoy 🎉')}},4000);
+render();
+</script></body></html>
